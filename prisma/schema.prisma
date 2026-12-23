@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------------
+// Better Auth core tables (names/shapes expected by the Prisma adapter)
+// ------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  username      String    @unique
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  bio           String    @default("")
+  favoriteGenre String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+
+  reviews    Review[]
+  diaryLogs  DiaryLog[]
+  watchlist  WatchlistItem[]
+  lists      MovieList[]
+  likes      Like[]
+  filmLikes  FilmLike[]
+  guessPlays GuessPlay[]
+
+  following Follow[] @relation("following")
+  followers Follow[] @relation("followers")
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
+
+// ------------------------------------------------------------------
+// Rewatched app tables
+// ------------------------------------------------------------------
+
+model Follow {
+  id          String @id @default(cuid())
+  followerId  String
+  followingId String
+
+  follower  User @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([followerId, followingId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imdbId    String
+  movieTitle String
+  moviePoster String?
+  movieYear  String?
+  rating    Float // 0.5 - 5, half-star steps
+  body      String   @default("")
+  containsSpoilers Boolean @default(false)
+  rewatch   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  likes    Like[]
+
+  @@index([imdbId])
+  @@index([userId])
+}
+
+model DiaryLog {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imdbId     String
+  movieTitle String
+  moviePoster String?
+  movieYear  String?
+  rating     Float?
+  watchedOn  DateTime
+  rewatch    Boolean  @default(false)
+  notes      String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model WatchlistItem {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imdbId      String
+  movieTitle  String
+  moviePoster String?
+  movieYear   String?
+  addedAt     DateTime @default(now())
+
+  @@unique([userId, imdbId])
+}
+
+model MovieList {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String   @default("")
+  isRanked    Boolean  @default(false)
+  isPublic    Boolean  @default(true)
+  genre       String?  // optional, one of lib/genres.ts
+  kind        String?  // null = custom list; "movies" | "series" = auto-managed top list
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items ListItem[]
+
+  @@unique([userId, kind])
+}
+
+model ListItem {
+  id          String    @id @default(cuid())
+  listId      String
+  list        MovieList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  imdbId      String
+  movieTitle  String
+  moviePoster String?
+  movieYear   String?
+  position    Int       @default(0)
+
+  @@index([listId])
+}
+
+model Like {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewId String
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, reviewId])
+}
+
+// A thumbs up on a film or series (Like above is for reviews).
+model FilmLike {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imdbId      String
+  movieTitle  String
+  moviePoster String?
+  movieYear   String?
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, imdbId])
+  @@index([imdbId])
+}
+
+// ------------------------------------------------------------------
+// Daily guess game: one film a day, the same for everyone.
+// ------------------------------------------------------------------
+
+model DailyPuzzle {
+  day       String   @id // YYYY-MM-DD, UTC
+  imdbId    String
+  title     String
+  year      String
+  poster    String
+  hints     String // JSON, see lib/guess.ts
+  createdAt DateTime @default(now())
+
+  plays GuessPlay[]
+}
+
+model GuessPlay {
+  id         String      @id @default(cuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day        String
+  puzzle     DailyPuzzle @relation(fields: [day], references: [day], onDelete: Cascade)
+  guesses    String      @default("[]") // JSON, see lib/guess.ts
+  tries      Int         @default(0)
+  solved     Boolean     @default(false)
+  finishedAt DateTime?
+
+  @@unique([userId, day])
+  @@index([day])
+}

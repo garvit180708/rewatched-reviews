@@ -1,0 +1,76 @@
+# Rewatched
+
+A film and series diary with a social side. Log what you watch, rate and review it, follow people, build lists, and name the hidden film of the day.
+
+![Rewatched home page with a 3D carousel of trending films](docs/home.jpg)
+
+| Film page | Browse |
+|---|---|
+| ![Film page with backdrop, ratings and cast](docs/film.jpg) | ![Browsing popular films by genre](docs/browse.jpg) |
+
+## Features
+
+- **Log and review:** half-star ratings, watch dates, rewatches and spoiler warnings. Each title can be logged once, and every log lands in your diary.
+- **Find anything:** press `Ctrl K` (`Cmd K` on Mac) from any page, or browse trending, popular and upcoming titles by genre.
+- **Film and series pages:** cast, trailer, community rating chart, similar titles, and background facts from Wikipedia.
+- **People:** follow members to see their logs on your home page, and like reviews.
+- **Likes:** give films a thumbs up, find them under your avatar, and get suggestions based on them.
+- **Lists and top fives:** ranked or unranked lists with an optional genre, plus top films and series on your profile.
+- **Watchlist:** save titles for later. If you can't decide, "Pick for me" chooses one.
+- **Daily guess:** one hidden film a day. The poster starts as a mosaic and sharpens with every miss, with hints, streaks and a weekly leaderboard.
+- **Cinema touches:** slide the theatre dimmer to log a film, pull the rope for theater mode, flip poster cards, scroll the film strip, and watch buttons lean toward your cursor.
+- **Hold to delete:** nothing disappears from a stray click.
+- **Motion with manners:** a 3D cover flow, posters that tilt toward the cursor and light taken from each poster's own colours. All of it respects the reduced-motion setting.
+
+## Built with
+
+Next.js 14 (App Router), TypeScript, Prisma with SQLite, Better Auth, Tailwind CSS, Framer Motion, and the [Trakt API](https://trakt.tv) for film and series data.
+
+## Run it locally
+
+You need Node.js 18.18 or later and a free Trakt Client ID from [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications).
+
+```bash
+npm install
+cp .env.example .env   # then fill in the values
+npm run db:push        # create the database
+npm run dev
+```
+
+Open http://localhost:3000.
+
+| Variable | What it is |
+|---|---|
+| `TRAKT_CLIENT_ID` | Your Trakt app's Client ID |
+| `BETTER_AUTH_SECRET` | A random secret: `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | The site's address, `http://localhost:3000` in development |
+| `DATABASE_URL` | `file:./dev.db` for SQLite |
+
+## Project layout
+
+```
+app/                Pages, and the API routes in app/api
+components/
+  cinema/           Curtain, dimmer, rope, film strip and flip cards
+  films/            Posters, carousels, lists, likes and the watchlist button
+  guess/            The daily guess game
+  layout/           Navigation and search
+  profile/          Avatar, bio and follow button
+  reviews/          Log form, star rating and review cards
+  ui/               Small shared pieces
+lib/
+  api.ts            Sign-in check, input checks and errors shared by every API route
+  trakt.ts          Film and series data
+  guess.ts          Rules, streaks and scores of the daily game
+  famous-films.ts   The 100 films the daily game picks from
+prisma/             Data model
+```
+
+## Good to know
+
+- Trakt doesn't allow hotlinked images, so `/api/images` fetches artwork once and serves it from `.cache/posters`.
+- Trakt allows 500 requests per 5 minutes. Responses are cached for an hour.
+- The daily film changes at midnight UTC. The server only sends a poster a few pixels wide until the game is over, so the answer can't be found in the browser's tools.
+- For production, move from SQLite to Postgres in `prisma/schema.prisma` and request Production access for your Trakt app.
+
+Rewatched uses Trakt but is not endorsed or certified by Trakt.

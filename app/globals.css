@@ -1,0 +1,277 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  border-color: theme("colors.line.DEFAULT");
+}
+
+:root {
+  --rw-border: #27272a;
+  --line: #242428;
+  --line-strong: #3a3a42;
+}
+
+.cinema-root[data-theater="true"] {
+  --rw-border: #3a3631;
+  --line: #35312b;
+  --line-strong: #4d473e;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-5 text-sm font-medium text-bone transition-[background-color,border-color,transform,opacity] duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-accent hover:bg-accent-hover; }
+  .btn-ghost { @apply border border-line-strong bg-void/40 hover:border-ash hover:bg-curtain; }
+  .field {
+    @apply w-full rounded-lg border border-line-strong bg-void px-3 py-2.5 text-base text-bone transition-colors placeholder:text-ash hover:border-ash focus:border-accent-soft focus:outline-none sm:text-sm;
+  }
+  .page-title { @apply font-marquee text-5xl leading-[0.95] tracking-[0.01em] text-bone sm:text-6xl; }
+}
+
+/* 3D poster: leans toward the cursor, lit by its own dominant colour.
+   --rx/--ry/--gx/--gy are set by components/TiltPoster.tsx. */
+.tilt-scene { perspective: 900px; }
+.tilt {
+  position: relative;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 20px -8px rgb(0 0 0 / 0.7);
+}
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.28), transparent 55%);
+  transition: opacity 250ms;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tilt-scene:hover .tilt {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(36px);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 26px 50px -14px color-mix(in srgb, var(--tint, #000) 65%, transparent);
+  }
+  .tilt-scene:hover .tilt-glare { opacity: 1; }
+}
+
+/* Poster fan on list cards: three posters spread in 3D on hover. */
+.fan { perspective: 800px; }
+.fan > * { transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1); transform-origin: 50% 100%; }
+.fan > :nth-child(1) { transform: translateX(-38%) rotateY(26deg) scale(0.88); }
+.fan > :nth-child(2) { z-index: 1; }
+.fan > :nth-child(3) { transform: translateX(38%) rotateY(-26deg) scale(0.88); }
+.group:hover .fan > :nth-child(1), .group:focus-visible .fan > :nth-child(1) { transform: translateX(-72%) rotateY(14deg) rotate(-5deg) scale(0.92); }
+.group:hover .fan > :nth-child(2), .group:focus-visible .fan > :nth-child(2) { transform: translateY(-6px) scale(1.04); }
+.group:hover .fan > :nth-child(3), .group:focus-visible .fan > :nth-child(3) { transform: translateX(72%) rotateY(-14deg) rotate(5deg) scale(0.92); }
+
+.shelf { scrollbar-width: none; scroll-snap-type: x proximity; }
+.shelf::-webkit-scrollbar { display: none; }
+
+dialog::backdrop { background: rgb(0 0 0 / 0.72); }
+dialog[open] { animation: rise 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes heart-pop { 40% { transform: scale(1.45); } 70% { transform: scale(0.9); } }
+.heart-pop { animation: heart-pop 380ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: theme("colors.accent.DEFAULT");
+  color: theme("colors.bone");
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: theme("colors.void");
+}
+::-webkit-scrollbar-thumb {
+  background: theme("colors.line.strong");
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: theme("colors.ash");
+}
+
+:focus-visible {
+  outline: 2px solid theme("colors.accent.soft");
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Posters carry the color, so they get a hairline and nothing else. */
+.poster-frame {
+  box-shadow: 0 0 0 1px rgba(239, 233, 222, 0.08);
+}
+
+/* Scroll reveal: children rise in one after another (see components/ui/Reveal.tsx).
+   Hidden only when JS can run, so content never gets stuck invisible. */
+@media (scripting: enabled) {
+  .reveal:not(.in) > * {
+    opacity: 0;
+  }
+}
+.reveal.in > * {
+  animation: rise 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ================= Cinema kit ================= */
+/* Brass + velvet rope */
+.brass {
+  background: linear-gradient(135deg, #fde68a 0%, #b45309 40%, #fcd34d 58%, #78350f 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.6);
+}
+.rope {
+  background: repeating-linear-gradient(-55deg, #7a0f14 0 3px, #b81d24 3px 5px, #3d0508 5px 7px);
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.18), inset -1px 0 0 rgb(0 0 0 / 0.4);
+}
+.tassel {
+  background: repeating-linear-gradient(90deg, #7a0f14 0 2px, #c9893a 2px 3px, #a4161a 3px 5px);
+}
+
+/* Theatre dimmer: a brass frame around black enamel, with a handle that stands off the plate */
+.dimmer {
+  transform-style: preserve-3d;
+  transform: rotateY(-18deg) rotateX(6deg);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: linear-gradient(150deg, #fbe3a1 0%, #c08a33 22%, #7d5317 48%, #d9a94e 70%, #6b4511 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 245 210 / 0.8), inset 0 -1px 2px rgb(0 0 0 / 0.5),
+    2px 1px 0 #6b4511, 4px 2px 0 #5a390d, 6px 3px 0 #482d09, 8px 4px 0 #372206,
+    20px 26px 32px -8px rgb(0 0 0 / 0.85);
+}
+.dimmer:hover, .dimmer:focus-visible { transform: rotateY(-8deg) rotateX(3deg); }
+.dimmer-face {
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.13) 0%, transparent 32%), linear-gradient(180deg, #232327, #0c0c0e);
+  box-shadow: inset 0 2px 8px #000, inset 0 0 0 1px rgb(0 0 0 / 0.8);
+}
+.dimmer-screw {
+  background: linear-gradient(45deg, transparent 43%, #3d2608 43% 57%, transparent 57%), radial-gradient(circle at 35% 30%, #fbe3a1, #a8752a 60%, #5a390d);
+}
+.dimmer-grip {
+  background: linear-gradient(180deg, #8a5d1d 0%, #fdf0c4 20%, #d9a94e 38%, #a06f22 66%, #523309 100%);
+  box-shadow: inset 5px 0 5px -3px rgb(60 35 5 / 0.8), inset -5px 0 5px -3px rgb(60 35 5 / 0.8), 0 1px 2px rgb(0 0 0 / 0.7);
+}
+.dimmer-velvet {
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.35), rgb(255 190 190 / 0.35) 24%, transparent 48%, rgb(0 0 0 / 0.55)), repeating-linear-gradient(90deg, #b81d24 0 3px, #8d1319 3px 5px);
+  box-shadow: 0 0 0 1px #5c0a0e;
+}
+.dimmer-lit {
+  background: radial-gradient(circle at 40% 35%, #fff8e1, #fcd34d 40%, #f59e0b 80%);
+  box-shadow: 0 0 6px 1px #f59e0b, 0 0 16px 4px rgb(245 158 11 / 0.5);
+}
+
+@keyframes thumb-pop {
+  0% { transform: rotateY(0) rotate(0) scale(0.7); }
+  45% { transform: rotateY(200deg) rotate(-18deg) scale(1.45); }
+  100% { transform: rotateY(360deg) rotate(0) scale(1); }
+}
+.thumb-pop { animation: thumb-pop 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Rating stars turn over like coins as they fill */
+.star3d { transform: perspective(260px) rotateY(0); transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+.star3d[data-on="true"] { transform: perspective(260px) rotateY(360deg) scale(1.12); }
+
+/* Paper bits thrown from the poster when the daily film is named */
+@keyframes confetti {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--x), calc(var(--y) + 160px), 120px) rotate3d(1, 0.6, 0.3, var(--r)); }
+}
+@keyframes confetti-fade {
+  0%, 100% { opacity: 0; }
+  5%, 65% { opacity: 1; }
+}
+.confetti { animation: confetti 2.2s cubic-bezier(0.16, 1, 0.3, 1) both, confetti-fade 2.2s linear both; }
+
+/* The profile picture spins like a coin on hover */
+.coin { transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1); }
+.coin-scene { perspective: 600px; }
+.coin-scene:hover .coin { transform: rotateY(360deg); }
+
+/* Projector beam (conic light cone from top center) */
+.beam-core {
+  background:
+    radial-gradient(ellipse 16% 5% at 50% 0%, rgb(254 243 199 / 0.6), transparent),
+    conic-gradient(from 144deg at 50% 0%, transparent 0deg, rgb(254 243 199 / 0.14) 14deg,
+      rgb(254 243 199 / 0.45) 36deg, rgb(254 243 199 / 0.14) 58deg, transparent 72deg 360deg);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 88%);
+  mask-image: linear-gradient(to bottom, #000, transparent 88%);
+}
+
+/* Ticket notches: each layer keeps everything except one punched circle */
+.ticket-flip, .ticket-main, .ticket-stub { --r: 10px; }
+.ticket-flip {
+  -webkit-mask: radial-gradient(circle var(--r) at 0 50%, #0000 98%, #000), radial-gradient(circle var(--r) at 100% 50%, #0000 98%, #000);
+  mask: radial-gradient(circle var(--r) at 0 50%, #0000 98%, #000), radial-gradient(circle var(--r) at 100% 50%, #0000 98%, #000);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.ticket-main {
+  -webkit-mask: radial-gradient(circle var(--r) at 0 50%, #0000 98%, #000), radial-gradient(circle var(--r) at 100% 0, #0000 98%, #000), radial-gradient(circle var(--r) at 100% 100%, #0000 98%, #000);
+  mask: radial-gradient(circle var(--r) at 0 50%, #0000 98%, #000), radial-gradient(circle var(--r) at 100% 0, #0000 98%, #000), radial-gradient(circle var(--r) at 100% 100%, #0000 98%, #000);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.ticket-stub {
+  -webkit-mask: radial-gradient(circle var(--r) at 0 0, #0000 98%, #000), radial-gradient(circle var(--r) at 0 100%, #0000 98%, #000), radial-gradient(circle var(--r) at 100% 50%, #0000 98%, #000);
+  mask: radial-gradient(circle var(--r) at 0 0, #0000 98%, #000), radial-gradient(circle var(--r) at 0 100%, #0000 98%, #000), radial-gradient(circle var(--r) at 100% 50%, #0000 98%, #000);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* 35mm strip: sprocket holes scroll with the content (background-attachment: local) */
+.film-rail {
+  background:
+    repeating-linear-gradient(90deg, #09090b 0 12px, transparent 12px 26px) 0 8px / 100% 10px no-repeat local,
+    repeating-linear-gradient(90deg, #09090b 0 12px, transparent 12px 26px) 0 calc(100% - 18px) / 100% 10px no-repeat local,
+    #17130f;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  scrollbar-width: none;
+}
+.film-rail::-webkit-scrollbar { display: none; }
+
+/* Velvet curtains and pelmet */
+.curtain {
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 18%, transparent 80%, rgb(0 0 0 / 0.45)),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.42) 0, rgb(0 0 0 / 0) 22px, rgb(255 255 255 / 0.07) 38px, rgb(0 0 0 / 0.42) 56px),
+    linear-gradient(90deg, #7a0f14, #a4161a 50%, #5e0b10);
+}
+.curtain-l { box-shadow: inset -3px 0 0 rgb(245 158 11 / 0.8); }
+.curtain-r { box-shadow: inset 3px 0 0 rgb(245 158 11 / 0.8); }
+.valance {
+  background:
+    radial-gradient(circle at 50% 0, #a4161a 0 68%, transparent 70%) 0 100% / 34px 18px repeat-x,
+    linear-gradient(#7a0f14, #a4161a) 0 0 / 100% 18px no-repeat;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.5));
+}
+
+/* Marquee bulb chase (two offset rows swap on/off) */
+.bulbs {
+  height: 8px;
+  background: radial-gradient(circle, #fcd34d 0 2.5px, transparent 3.5px) 0 50% / 18px 8px repeat-x;
+  filter: drop-shadow(0 0 4px rgb(245 158 11 / 0.7));
+  animation: chase 1.4s steps(1) infinite;
+}
+.bulbs-b { background-position: 9px 50%; animation-direction: reverse; }
+@keyframes chase { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
