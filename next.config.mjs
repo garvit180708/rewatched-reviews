@@ -1,11 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  images: {
-    // The small sizes are the guess game's mosaics (lib/guess.ts).
-    imageSizes: [8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 384],
-    // Posters saved with older reviews still point here.
-    remotePatterns: [{ protocol: "https", hostname: "m.media-amazon.com" }],
-  },
+  // Posters are already the right size, so the built-in image service stays off.
+  images: { unoptimized: true },
   async redirects() {
     return [
       { source: "/collection/:path*", destination: "/films", permanent: false },

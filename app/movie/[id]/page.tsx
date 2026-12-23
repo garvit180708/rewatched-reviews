@@ -19,23 +19,25 @@ import WatchlistButton from "@/components/films/WatchlistButton";
 import { SectionTitle, Pill, EmptyState } from "@/components/ui/UI";
 
 export const dynamic = "force-dynamic";
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const movie = await getMovieById(params.id).catch(() => null);
+  const { id } = await params;
+  const movie = await getMovieById(id).catch(() => null);
   return movie?.Response === "True" ? { title: `${movie.Title} (${movie.Year})`, description: movie.Plot.slice(0, 160) } : {};
 }
 
 export default async function MoviePage({ params }: Props) {
-  const movie = await getMovieById(params.id).catch(() => null);
+  const { id } = await params;
+  const movie = await getMovieById(id).catch(() => null);
   if (!movie || movie.Response === "False") notFound();
 
   const session = await getServerSession();
-  const mine = { imdbId: params.id, userId: session?.user?.id ?? "" };
+  const mine = { imdbId: id, userId: session?.user?.id ?? "" };
   const [ratings, reviews, facts, myReviews, myEntries, otherLikes] = await Promise.all([
-    prisma.review.findMany({ where: { imdbId: params.id }, select: { rating: true } }),
+    prisma.review.findMany({ where: { imdbId: id }, select: { rating: true } }),
     prisma.review.findMany({
-      where: { imdbId: params.id },
+      where: { imdbId: id },
       orderBy: [{ likes: { _count: "desc" } }, { createdAt: "desc" }],
       take: 50,
       include: reviewInclude(session?.user?.id),
@@ -43,7 +45,7 @@ export default async function MoviePage({ params }: Props) {
     getMovieFacts({ title: movie.Title, year: movie.Year, director: movie.Director, actors: movie.Actors }),
     prisma.review.findMany({ where: mine, orderBy: { createdAt: "desc" }, select: { id: true, rating: true, body: true, createdAt: true } }),
     prisma.diaryLog.findMany({ where: mine, orderBy: { watchedOn: "desc" }, select: { id: true, rating: true, notes: true, watchedOn: true } }),
-    prisma.filmLike.count({ where: { imdbId: params.id, userId: { not: mine.userId } } }),
+    prisma.filmLike.count({ where: { imdbId: id, userId: { not: mine.userId } } }),
   ]);
   // Older logs can have lost either half, so fall back to the diary entry.
   const logs: SavedLog[] = myReviews.length

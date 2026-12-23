@@ -2,12 +2,16 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "@/lib/prisma";
 
+// Vercel sets VERCEL_PROJECT_PRODUCTION_URL by itself, so only other hosts need BETTER_AUTH_URL.
+const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = process.env.BETTER_AUTH_URL || (vercel ? `https://${vercel}` : "http://localhost:3000");
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
-    provider: "sqlite",
+    provider: "postgresql",
   }),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: siteUrl,
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,

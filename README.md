@@ -24,16 +24,16 @@ A film and series diary with a social side. Log what you watch, rate and review 
 
 ## Built with
 
-Next.js 14 (App Router), TypeScript, Prisma with SQLite, Better Auth, Tailwind CSS, Framer Motion, and the [Trakt API](https://trakt.tv) for film and series data.
+Next.js 16 (App Router), TypeScript, Prisma with Postgres, Better Auth, Tailwind CSS, Framer Motion, and the [Trakt API](https://trakt.tv) for film and series data.
 
 ## Run it locally
 
-You need Node.js 18.18 or later and a free Trakt Client ID from [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications).
+You need Node.js 20.9 or later a free Trakt Client ID from [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications), and a Postgres database such as a free one from [Neon](https://neon.tech).
 
 ```bash
 npm install
 cp .env.example .env   # then fill in the values
-npm run db:push        # create the database
+npm run db:migrate     # create the tables
 npm run dev
 ```
 
@@ -44,7 +44,18 @@ Open http://localhost:3000.
 | `TRAKT_CLIENT_ID` | Your Trakt app's Client ID |
 | `BETTER_AUTH_SECRET` | A random secret: `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | The site's address, `http://localhost:3000` in development |
-| `DATABASE_URL` | `file:./dev.db` for SQLite |
+| `DATABASE_URL` | Your Postgres address (Neon's pooled one) |
+| `DATABASE_URL_UNPOOLED` | The direct address, used to update tables. The same as above if there is only one |
+
+## Put it online
+
+The site runs on [Vercel](https://vercel.com) with a Neon database:
+
+1. Import this repository in Vercel.
+2. Add a Neon database from the project's Storage tab. It fills in both database addresses.
+3. Add `TRAKT_CLIENT_ID` and `BETTER_AUTH_SECRET` under Environment Variables, then deploy.
+
+Each deploy updates the database tables by itself. `vercel.json` runs the site in Singapore, so create the database there too.
 
 ## Project layout
 
@@ -71,6 +82,5 @@ prisma/             Data model
 - Trakt doesn't allow hotlinked images, so `/api/images` fetches artwork once and serves it from `.cache/posters`.
 - Trakt allows 500 requests per 5 minutes. Responses are cached for an hour.
 - The daily film changes at midnight UTC. The server only sends a poster a few pixels wide until the game is over, so the answer can't be found in the browser's tools.
-- For production, move from SQLite to Postgres in `prisma/schema.prisma` and request Production access for your Trakt app.
 
 Rewatched uses Trakt but is not endorsed or certified by Trakt.

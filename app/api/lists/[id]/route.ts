@@ -7,11 +7,12 @@ import { getServerSession } from "@/lib/get-session";
 
 type Params = { id: string };
 
-export async function GET(_req: NextRequest, { params }: { params: Params }) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<Params> }) {
+  const { id } = await params;
   const [session, list] = await Promise.all([
     getServerSession(),
     prisma.movieList.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: { user: { select: { name: true, username: true } }, items: { orderBy: { position: "asc" } } },
     }),
   ]);

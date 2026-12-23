@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import FilmReelLoader from "@/components/ui/FilmReelLoader";
 import HoldToDelete from "@/components/ui/HoldToDelete";
 import { AddToList, ListRow, type ListItem } from "@/components/films/ListEditor";
@@ -19,23 +19,24 @@ type ListDetail = {
   items: ListItem[];
 };
 
-export default function ListDetailPage({ params }: { params: { id: string } }) {
+export default function ListDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const { data: session } = useSession();
   const [list, setList] = useState<ListDetail | null>(null);
   const [missing, setMissing] = useState(false);
 
   async function load() {
-    const res = await fetch(`/api/lists/${params.id}`).catch(() => null);
+    const res = await fetch(`/api/lists/${id}`).catch(() => null);
     if (res?.ok) setList(await res.json());
     else setMissing(true);
   }
 
   useEffect(() => {
     load();
-  }, [params.id]);
+  }, [id]);
 
   async function setGenre(genre: string | null) {
-    const res = await fetch(`/api/lists/${params.id}`, {
+    const res = await fetch(`/api/lists/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ genre }),
@@ -44,7 +45,7 @@ export default function ListDetailPage({ params }: { params: { id: string } }) {
   }
 
   async function removeItem(itemId: string) {
-    await fetch(`/api/lists/${params.id}/items/${itemId}`, { method: "DELETE" });
+    await fetch(`/api/lists/${id}/items/${itemId}`, { method: "DELETE" });
     load();
   }
 

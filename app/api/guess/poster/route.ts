@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "@/lib/get-session";
 import { getPuzzle, POSTER_WIDTHS } from "@/lib/guess";
@@ -17,13 +18,12 @@ export async function GET() {
     : null;
   const width = POSTER_WIDTHS[Math.min(play?.tries ?? 0, POSTER_WIDTHS.length - 1)];
 
-  const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-  const res = await fetch(`${origin}/_next/image?url=${encodeURIComponent(puzzle.poster)}&w=${width}&q=90`, {
-    headers: { Accept: "image/webp" },
-    cache: "no-store",
-  }).catch(() => null);
+  // Posters are saved as "/api/images?src=<Trakt's address>".
+  const src = new URL(puzzle.poster, "http://localhost").searchParams.get("src") ?? puzzle.poster;
+  const res = await fetch(src, { cache: "no-store" }).catch(() => null);
   if (!res?.ok) return new NextResponse(null, { status: 502 });
-  return new NextResponse(await res.arrayBuffer(), {
-    headers: { "Content-Type": res.headers.get("content-type") ?? "image/webp", "Cache-Control": "private, no-store" },
+  const mosaic = await sharp(await res.arrayBuffer()).resize(width).webp({ quality: 90 }).toBuffer();
+  return new NextResponse(new Uint8Array(mosaic), {
+    headers: { "Content-Type": "image/webp", "Cache-Control": "private, no-store" },
   });
 }

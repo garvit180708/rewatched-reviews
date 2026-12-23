@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getMovieById } from "@/lib/trakt";
 
 export const MAX_GUESSES = 6;
-/** Poster width in pixels after 0, 1, 2… misses. Must be listed in next.config.mjs. */
+/** Poster width in pixels after 0, 1, 2… misses. */
 export const POSTER_WIDTHS = [8, 12, 16, 24, 32, 48];
 
 /** A skipped turn has no imdbId. */

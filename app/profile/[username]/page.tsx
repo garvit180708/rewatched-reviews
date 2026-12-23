@@ -10,6 +10,7 @@ import LogButton from "@/components/reviews/LogButton";
 import RatingHistogram from "@/components/films/RatingHistogram";
 import { ReviewCard } from "@/components/reviews/ReviewCard";
 import TiltPoster from "@/components/ui/TiltPoster";
+import { posterUrl } from "@/lib/trakt";
 import { genreName } from "@/lib/genres";
 import { SectionTitle, EmptyState, Pill } from "@/components/ui/UI";
 
@@ -18,10 +19,10 @@ export const dynamic = "force-dynamic";
 export default async function ProfilePage({
   params,
 }: {
-  params: { username: string };
+  params: Promise<{ username: string }>;
 }) {
   const user = await prisma.user.findUnique({
-    where: { username: params.username },
+    where: { username: (await params).username },
   });
   if (!user) notFound();
 
@@ -70,7 +71,7 @@ export default async function ProfilePage({
       {reviews[0]?.moviePoster && (
         <div aria-hidden className="absolute inset-x-0 -top-16 -z-10 h-96 overflow-hidden opacity-25 [mask-image:linear-gradient(#000,transparent)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={reviews[0].moviePoster} alt="" className="h-full w-full scale-125 object-cover blur-3xl" />
+          <img src={posterUrl(reviews[0].moviePoster)} alt="" className="h-full w-full scale-125 object-cover blur-3xl" />
         </div>
       )}
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">

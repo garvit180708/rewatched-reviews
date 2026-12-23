@@ -10,8 +10,8 @@ import { EmptyState } from "@/components/ui/UI";
 
 export const metadata = { title: "Search" };
 
-export default async function SearchPage({ searchParams }: { searchParams: { q?: string } }) {
-  const q = String(searchParams.q ?? "").trim();
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = String((await searchParams).q ?? "").trim();
   const session = await getServerSession();
   const data = q ? await searchMovies(q).catch(() => null) : undefined;
   const found = Boolean(data?.Search);

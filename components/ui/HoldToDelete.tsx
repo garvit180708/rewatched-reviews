@@ -17,7 +17,7 @@ export default function HoldToDelete({
   label?: string;
 }) {
   const [state, setState] = useState<"idle" | "holding" | "deleting">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const mounted = useRef(true);
 
   useEffect(() => {

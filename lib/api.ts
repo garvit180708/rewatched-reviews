@@ -18,11 +18,11 @@ type Context<P> = { req: NextRequest; userId: string; params: P };
 
 /** Wraps an API route: only signed-in users get through, and whatever it returns is sent as JSON. */
 export function withUser<P = {}>(handler: (ctx: Context<P>) => Promise<unknown>) {
-  return async (req: NextRequest, { params }: { params: P }) => {
+  return async (req: NextRequest, { params }: { params: Promise<P> }) => {
     const session = await getServerSession();
     if (!session?.user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
     try {
-      return NextResponse.json(await handler({ req, userId: session.user.id, params }));
+      return NextResponse.json(await handler({ req, userId: session.user.id, params: await params }));
     } catch (err) {
       if (err instanceof ApiError) return NextResponse.json({ error: err.message }, { status: err.status });
       throw err;

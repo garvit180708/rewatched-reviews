@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import FilmReelLoader from "@/components/ui/FilmReelLoader";
 import HoldToDelete from "@/components/ui/HoldToDelete";
@@ -10,8 +10,8 @@ import { useSession } from "@/lib/auth-client";
 
 const arrow = "flex h-9 w-9 items-center justify-center rounded border border-line-strong text-sm text-bone transition-colors hover:border-ash disabled:opacity-30";
 
-export default function TopListPage({ params }: { params: { kind: string } }) {
-  const series = params.kind === "series";
+export default function TopListPage({ params }: { params: Promise<{ kind: string }> }) {
+  const series = use(params).kind === "series";
   const { data: session, isPending } = useSession();
   const [list, setList] = useState<{ id: string; items: ListItem[] } | null>(null);
   const [loading, setLoading] = useState(true);

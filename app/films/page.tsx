@@ -12,7 +12,8 @@ const PER_PAGE = 30;
 
 type Query = { kind?: string; sort?: string; genre?: string; page?: string };
 
-export default async function FilmsPage({ searchParams }: { searchParams: Query }) {
+export default async function FilmsPage(props: { searchParams: Promise<Query> }) {
+  const searchParams = await props.searchParams;
   const kind = searchParams.kind === "shows" ? "shows" : "movies";
   const sort = SORTS.find((s) => s === searchParams.sort) ?? "trending";
   const genre = GENRES.find((g) => g === searchParams.genre);
