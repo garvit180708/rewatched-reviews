@@ -44,6 +44,7 @@ Open http://localhost:3000.
 | `TRAKT_CLIENT_ID` | Your Trakt app's Client ID |
 | `BETTER_AUTH_SECRET` | A random secret: `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | The site's address, `http://localhost:3000` in development |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | The Gmail account that sends password reset emails, and an [app password](https://myaccount.google.com/apppasswords) for it. Without them, the link is printed in the terminal in development |
 | `DATABASE_URL` | Your Postgres address (Neon's pooled one) |
 | `DATABASE_URL_UNPOOLED` | The direct address, used to update tables. The same as above if there is only one |
 
@@ -53,7 +54,7 @@ The site runs on [Vercel](https://vercel.com) with a Neon database:
 
 1. Import this repository in Vercel.
 2. Add a Neon database from the project's Storage tab. It fills in both database addresses.
-3. Add `TRAKT_CLIENT_ID` and `BETTER_AUTH_SECRET` under Environment Variables, then deploy.
+3. Add `TRAKT_CLIENT_ID`, `BETTER_AUTH_SECRET`, `GMAIL_USER` and `GMAIL_APP_PASSWORD` under Environment Variables, then deploy.
 
 Each deploy updates the database tables by itself. `vercel.json` runs the site in Singapore, so create the database there too.
 
@@ -70,6 +71,7 @@ components/
   reviews/          Log form, star rating and review cards
   ui/               Small shared pieces
 lib/
+  email.ts          Password reset emails
   api.ts            Sign-in check, input checks and errors shared by every API route
   trakt.ts          Film and series data
   guess.ts          Rules, streaks and scores of the daily game

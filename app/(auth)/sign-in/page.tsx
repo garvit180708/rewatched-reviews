@@ -45,7 +45,10 @@ export default function SignInPage() {
           />
         </div>
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm text-smoke">Password</label>
+          <div className="mb-1.5 flex items-center justify-between text-sm">
+            <label htmlFor="password" className="text-smoke">Password</label>
+            <Link href="/forgot-password" className="text-accent-soft hover:underline">Forgot password?</Link>
+          </div>
           <input
             id="password"
             type="password"
